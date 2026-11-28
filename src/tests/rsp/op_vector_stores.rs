@@ -41,7 +41,7 @@ fn test<
     const TEST_MISALIGNMENTS: RangeInclusive<u32> = 0..=15;
     const TEST_ELEMENTS: RangeInclusive<E> = E::_0..=E::_15;
     const REGISTER_DATA: Vector = Vector::from_u16([
-        0x1776, 0x8378, 0xE1FE, 0x138F, 0xA42F, 0x156D, 0xCF20, 0x18E2,
+        0x9776, 0x8378, 0xE1FE, 0x138F, 0xA42F, 0x156D, 0xCF20, 0x18E2,
     ]);
 
     // Prepare previous data: This is data that will be (partially) overwritten by the instruction
@@ -400,8 +400,13 @@ impl Test for SHV {
                 for i in 0..8 {
                     let element_index = (e as usize) + (i << 1);
 
-                    let data16 = ((source.get8(element_index & 0xF) as u16) << 8)
-                        | (source.get8((element_index + 1) & 0xF) as u16);
+                    // The byte after byte 15 is 0, it doesn't wrap around to byte 0
+                    let next = if element_index & 0xF == 0xF {
+                        0
+                    } else {
+                        source.get8((element_index + 1) & 0xF)
+                    };
+                    let data16 = ((source.get8(element_index & 0xF) as u16) << 8) | (next as u16);
                     let data = (data16 >> 7) as u8;
 
                     let addr = b + ((a + (i << 1)) & 0xF);
